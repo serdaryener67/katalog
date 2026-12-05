@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c23a62">
+<title>Emlak Katalog</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<style>
+  :root { --renk: #c23a62; --ink: #2b2326; --muted: #7a6d70; --bg: #fffaf6; --kart: #ffffff; --cizgi: #eadfd9; --yesil: #25a244; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { padding-bottom: env(safe-area-inset-bottom); min-height: 100vh; }
+  header { position: sticky; top: 0; z-index: 10; background: rgba(255,250,246,0.96); backdrop-filter: blur(10px); padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; border-bottom: 1px solid var(--cizgi); }
+  .ust { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .ust h1 { font: 700 22px Georgia, 'Times New Roman', serif; color: var(--renk); }
+  .guncel { font-size: 11px; color: var(--muted); }
+  .sekmeler { display: flex; gap: 8px; margin-bottom: 10px; }
+  .sekme { flex: 1; padding: 9px 0; border: 1.5px solid var(--cizgi); background: #fff; border-radius: 12px; font-weight: 700; font-size: 14px; font-family: inherit; color: var(--muted); cursor: pointer; }
+  .sekme.aktif { background: var(--renk); border-color: var(--renk); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--renk) 35%, transparent); }
+  .arama { width: 100%; padding: 11px 14px; border: 1.5px solid var(--cizgi); border-radius: 12px; font-size: 15px; font-family: inherit; background: #fff; outline: none; }
+  .arama:focus { border-color: var(--renk); }
+  .mahalleler { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+  .mahalleler::-webkit-scrollbar { display: none; }
+  .chip { flex: none; padding: 6px 13px; border-radius: 20px; border: 1px solid var(--cizgi); background: #fff; font-weight: 600; font-size: 13px; font-family: inherit; color: var(--ink); cursor: pointer; }
+  .chip.aktif { background: color-mix(in srgb, var(--renk) 14%, #fff); border-color: var(--renk); color: var(--renk); }
+  main { padding: 14px 16px 90px; display: grid; gap: 16px; grid-template-columns: 1fr; max-width: 1100px; margin: 0 auto; }
+  @media (min-width: 640px) { main { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 980px) { main { grid-template-columns: repeat(3, 1fr); } }
+  .ilan { background: var(--kart); border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(90,50,60,0.09); cursor: pointer; transition: transform .15s; }
+  .ilan:active { transform: scale(.985); }
+  .foto { position: relative; aspect-ratio: 16 / 10; background: linear-gradient(135deg, #f3dfe3, #dfe6f3); }
+  .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .no { position: absolute; left: 10px; top: 10px; background: rgba(43,35,38,0.78); color: #fff; font-weight: 800; font-size: 12px; font-family: inherit; padding: 4px 9px; border-radius: 8px; }
+  .yeni { position: absolute; right: 10px; top: 10px; background: var(--renk); color: #fff; font-weight: 700; font-size: 12px; font-family: inherit; padding: 4px 9px; border-radius: 8px; }
+  .gov { padding: 12px 14px 14px; }
+  .fiyat { font: 700 22px Georgia, serif; color: var(--renk); }
+  .baslik { font-weight: 700; margin-top: 2px; }
+  .alt { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .rozetler { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .rozet { background: #f6efe9; border-radius: 8px; padding: 4px 9px; font-weight: 600; font-size: 12px; font-family: inherit; color: #5b4b4f; }
+  .bos { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 50px 10px; }
+  /* Detay */
+  #detay { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; display: none; }
+  #detay.acik { display: block; animation: gir .22s ease; }
+  @keyframes gir { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .geri { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 12px; z-index: 32; width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.92); box-shadow: 0 4px 14px rgba(0,0,0,0.25); font-size: 20px; cursor: pointer; }
+  .galeri { min-height: 200px; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; background: #000; }
+  .galeri::-webkit-scrollbar { display: none; }
+  .galeri img { flex: none; width: 100%; max-height: 62vh; object-fit: contain; scroll-snap-align: center; background: #111; }
+  .galeri-yok { height: 220px; display: grid; place-items: center; color: var(--muted); background: #f1e7e2; width: 100%; }
+  .sayac { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .dg { padding: 16px 18px 130px; max-width: 760px; margin: 0 auto; }
+  .dg h2 { font: 700 28px Georgia, serif; color: var(--renk); }
+  .dg .ust2 { color: var(--muted); margin: 2px 0 14px; }
+  .satirlar { background: #fff; border-radius: 16px; padding: 4px 14px; box-shadow: 0 4px 14px rgba(90,50,60,0.07); }
+  .satir { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid #f1e8e2; font-size: 15px; }
+  .satir:last-child { border-bottom: 0; }
+  .satir span { color: var(--muted); }
+  .satir b { text-align: right; }
+  .acik-yazi { margin-top: 14px; background: #fff; border-radius: 16px; padding: 14px; line-height: 1.5; white-space: pre-wrap; box-shadow: 0 4px 14px rgba(90,50,60,0.07); }
+  .eylem { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px); background: rgba(255,250,246,0.96); backdrop-filter: blur(10px); border-top: 1px solid var(--cizgi); display: flex; gap: 10px; }
+  .wa { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; border-radius: 14px; background: var(--yesil); color: #fff; font-weight: 800; font-size: 16px; font-family: inherit; text-decoration: none; box-shadow: 0 6px 16px rgba(37,162,68,0.35); }
+  .ara { padding: 14px 18px; border-radius: 14px; background: #fff; border: 1.5px solid var(--cizgi); color: var(--ink); font-weight: 700; font-size: 15px; font-family: inherit; text-decoration: none; display: flex; align-items: center; }
+  .yukleniyor { text-align: center; padding: 60px 0; color: var(--muted); }
+  .cevrimdisi { background: #fff3cd; color: #7a5b00; font-size: 12px; text-align: center; padding: 5px; display: none; }
+</style>
+</head>
+<body>
+<div class="cevrimdisi" id="cevrimdisi">İnternet yok, son kaydedilen liste gösteriliyor.</div>
+<header>
+  <div class="ust"><h1 id="firmaAd">Emlak</h1><span class="guncel" id="guncel"></span></div>
+  <div class="sekmeler" id="sekmeler"></div>
+  <input class="arama" id="arama" type="search" placeholder="Mahalle, oda sayısı veya ilan no ara...">
+  <div class="mahalleler" id="mahalleler"></div>
+</header>
+<main id="liste"><div class="yukleniyor" style="grid-column:1/-1">Yükleniyor...</div></main>
+
+<div id="detay">
+  <button class="geri" id="geri" aria-label="Geri">←</button>
+  <div class="galeri" id="galeri"></div>
+  <div class="sayac" id="sayac"></div>
+  <div class="dg" id="dg"></div>
+  <div class="eylem" id="eylem"></div>
+</div>
+
+<script>
+(function () {
+  const AYAR = window.KATALOG_AYAR || { firmaAdi: 'Emlak', whatsapp: '', telefon: '', renk: '#c23a62' };
+  document.documentElement.style.setProperty('--renk', AYAR.renk || '#c23a62');
+  const tm = document.querySelector('meta[name=theme-color]'); if (tm) tm.content = AYAR.renk || '#c23a62';
+  document.getElementById('firmaAd').textContent = AYAR.firmaAdi || 'Emlak';
+  document.title = AYAR.firmaAdi || 'Emlak Katalog';
+
+  const KATEGORILER = [['satilik', 'Satılık'], ['kiralik', 'Kiralık'], ['arsa', 'Arsa']];
+  let veri = { ilanlar: [] };
+  let kategori = 'satilik', mahalle = '', arama = '';
+  const kacis = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sade = (s) => String(s || '').toLocaleLowerCase('tr').replace(/[^a-z0-9ığüşöç]/gi, '');
+  const no4 = (n) => '#' + String(n || 0).padStart(4, '0');
+
+  function sekmeleriCiz() {
+    const kutu = document.getElementById('sekmeler');
+    kutu.innerHTML = KATEGORILER.map(([k, ad]) => {
+      const n = veri.ilanlar.filter((p) => p.kategori === k).length;
+      return `<button class="sekme${k === kategori ? ' aktif' : ''}" data-k="${k}">${ad} (${n})</button>`;
+    }).join('');
+  }
+
+  function mahalleleriCiz() {
+    const adlar = [...new Set(veri.ilanlar.filter((p) => p.kategori === kategori).map((p) => p.mahalle).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+    const kutu = document.getElementById('mahalleler');
+    kutu.style.display = adlar.length > 1 ? 'flex' : 'none';
+    kutu.innerHTML = ['<button class="chip' + (mahalle === '' ? ' aktif' : '') + '" data-m="">Tümü</button>']
+      .concat(adlar.map((m) => `<button class="chip${m === mahalle ? ' aktif' : ''}" data-m="${kacis(m)}">${kacis(m)}</button>`)).join('');
+  }
+
+  function rozetler(p) {
+    const r = [];
+    if (p.kategori === 'arsa') { if (p.m2) r.push(p.m2 + ' m²'); if (p.imarDurumu) r.push(p.imarDurumu); if (p.tapuDurumu) r.push(p.tapuDurumu); }
+    else {
+      if (p.odaSayisi) r.push(p.odaSayisi);
+      if (p.m2Brut) r.push(p.m2Brut + ' m²');
+      if (p.bulunduguKat) r.push(p.bulunduguKat + '. kat');
+      if (p.krediyeUygun === 'Evet') r.push('Krediye uygun');
+    }
+    return r.map((x) => `<span class="rozet">${kacis(x)}</span>`).join('');
+  }
+
+  function listeyiCiz() {
+    const a = sade(arama);
+    const liste = veri.ilanlar.filter((p) => p.kategori === kategori && (!mahalle || p.mahalle === mahalle) &&
+      (!a || sade([p.mahalle, p.odaSayisi, p.emlakTipi, p.siteAdi, no4(p.kayitNo), p.kayitNo].join(' ')).includes(a)))
+      .sort((x, y) => (y.kayitNo || 0) - (x.kayitNo || 0));
+    const kutu = document.getElementById('liste');
+    if (!liste.length) { kutu.innerHTML = '<div class="bos">Bu kategoride şu an ilan yok.</div>'; return; }
+    kutu.innerHTML = liste.map((p) => `
+      <article class="ilan" data-id="${p.id}">
+        <div class="foto">${p.fotograflar && p.fotograflar[0] ? `<img loading="lazy" src="${kacis(p.fotograflar[0])}" alt="">` : ''}<span class="no">${no4(p.kayitNo)}</span>${p.durum === 'yeni' ? '<span class="yeni">Yeni</span>' : ''}</div>
+        <div class="gov">
+          <div class="fiyat">${kacis(p.fiyat || 'Fiyat için arayın')}</div>
+          <div class="baslik">${kacis([p.emlakTipi || p.arsaTipi, p.odaSayisi].filter(Boolean).join(' '))}</div>
+          <div class="alt">${kacis(p.mahalle || '')}</div>
+          <div class="rozetler">${rozetler(p)}</div>
+        </div>
+      </article>`).join('');
+  }
+
+  const SATIRLAR = [['emlakTipi', 'Emlak tipi'], ['arsaTipi', 'Arsa tipi'], ['odaSayisi', 'Oda sayısı'], ['m2Brut', 'm² (Brüt)', ' m²'], ['m2Net', 'm² (Net)', ' m²'], ['m2', 'm²', ' m²'],
+    ['bulunduguKat', 'Bulunduğu kat'], ['binaYasi', 'Bina yaşı'], ['banyoSayisi', 'Banyo sayısı'], ['isitma', 'Isıtma'], ['esyali', 'Eşyalı'], ['aidat', 'Aidat'],
+    ['otopark', 'Otopark'], ['siteIcinde', 'Site içinde'], ['siteAdi', 'Site adı'], ['krediyeUygun', 'Krediye uygun'], ['tapuDurumu', 'Tapu durumu'], ['imarDurumu', 'İmar durumu'],
+    ['enerjiBelgesi', 'Enerji belgesi'], ['takas', 'Takas']];
+
+  function detayAc(p) {
+    const f = p.fotograflar || [];
+    document.getElementById('galeri').innerHTML = f.length ? f.map((x) => `<img src="${kacis(x)}" alt="">`).join('') : '<div class="galeri-yok">Fotoğraf yok</div>';
+    document.getElementById('sayac').textContent = f.length > 1 ? 'Kaydırarak diğer fotoğraflara bak (' + f.length + ' fotoğraf)' : '';
+    const satirlar = SATIRLAR.filter(([a]) => p[a]).map(([a, ad, ek]) => `<div class="satir"><span>${ad}</span><b>${kacis(p[a])}${ek || ''}</b></div>`).join('');
+    const ozel = Array.isArray(p.ozelOzellikler) && p.ozelOzellikler.length ? `<div class="satir"><span>Özellikler</span><b>${kacis(p.ozelOzellikler.join(', '))}</b></div>` : '';
+    document.getElementById('dg').innerHTML = `
+      <h2>${kacis(p.fiyat || 'Fiyat için arayın')}</h2>
+      <div class="ust2">${no4(p.kayitNo)} · ${kacis(p.mahalle || '')}</div>
+      <div class="satirlar">${satirlar}${ozel}</div>
+      ${p.aciklama ? `<div class="acik-yazi">${kacis(p.aciklama)}</div>` : ''}`;
+    const metin = `Merhaba, ${no4(p.kayitNo)} numaralı ${p.mahalle || ''} ${[p.emlakTipi || p.arsaTipi, p.odaSayisi].filter(Boolean).join(' ')} ilanı hakkında bilgi almak istiyorum.`;
+    let e = '';
+    if (AYAR.whatsapp) e += `<a class="wa" href="https://wa.me/${AYAR.whatsapp}?text=${encodeURIComponent(metin)}">WhatsApp'tan yaz</a>`;
+    if (AYAR.telefon) e += `<a class="ara" href="tel:${kacis(AYAR.telefon.replace(/[^\d+]/g, ''))}">Ara</a>`;
+    document.getElementById('eylem').innerHTML = e;
+    const d = document.getElementById('detay');
+    d.classList.add('acik'); d.scrollTop = 0;
+    history.pushState({ detay: p.id }, '');
+  }
+  function detayKapat(geriyiTetikle) {
+    document.getElementById('detay').classList.remove('acik');
+    if (geriyiTetikle && history.state && history.state.detay) history.back();
+  }
+  window.addEventListener('popstate', () => document.getElementById('detay').classList.remove('acik'));
+
+  document.getElementById('geri').addEventListener('click', () => detayKapat(true));
+  document.getElementById('sekmeler').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; kategori = b.dataset.k; mahalle = ''; ciz(); });
+  document.getElementById('mahalleler').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; mahalle = b.dataset.m; mahalleleriCiz(); listeyiCiz(); });
+  document.getElementById('arama').addEventListener('input', (e) => { arama = e.target.value; listeyiCiz(); });
+  document.getElementById('liste').addEventListener('click', (e) => {
+    const k = e.target.closest('.ilan'); if (!k) return;
+    const p = veri.ilanlar.find((x) => String(x.id) === k.dataset.id); if (p) detayAc(p);
+  });
+
+  function ciz() { sekmeleriCiz(); mahalleleriCiz(); listeyiCiz(); }
+
+  function yukle() {
+    fetch('katalog.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then((v) => {
+        veri = v;
+        try { localStorage.setItem('katalogSon', JSON.stringify(v)); } catch (e) { /* dolu olabilir */ }
+        document.getElementById('cevrimdisi').style.display = 'none';
+        guncelYaz(); ciz();
+      })
+      .catch(() => {
+        try { const s = localStorage.getItem('katalogSon'); if (s) veri = JSON.parse(s); } catch (e) { /* bozuk */ }
+        document.getElementById('cevrimdisi').style.display = 'block';
+        guncelYaz(); ciz();
+      });
+  }
+  function guncelYaz() {
+    if (veri.firma && veri.firma.ad && !window.KATALOG_AYAR) document.getElementById('firmaAd').textContent = veri.firma.ad;
+    if (veri.surum) document.getElementById('guncel').textContent = 'Güncelleme: ' + new Date(veri.surum).toLocaleDateString('tr-TR');
+  }
+
+  yukle();
+  window.addEventListener('focus', yukle);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) yukle(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
