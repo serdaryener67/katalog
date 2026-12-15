@@ -1,1 +1,1 @@
-window.KATALOG_AYAR = {"firmaAdi":"YENER EMLAK DENEME","whatsapp":"905056165658","telefon":"05056165658","renk":"#dd9a08"};
+window.KATALOG_AYAR = {"firmaAdi":"YENER EMLAK DENEME","whatsapp":"905056165658","telefon":"05056165658","renk":"#045a90"};
